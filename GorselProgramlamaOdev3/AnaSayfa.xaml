@@ -41,11 +41,11 @@
                             <Border.BackgroundColor>
                                 <Binding Source="{x:Reference anaSayfaPage}" Path="BindingContext.PhotoBackgroundColor"/>
                             </Border.BackgroundColor>
-                            <Image x:Name="imgProfilePhoto" Source="myphoto.jpg" Aspect="AspectFill" />
+                            <Image x:Name="imgProfilePhoto" Source="fotom.png" Aspect="AspectFill" />
                         </Border>
 
                         <!-- Öğrenci Numarası -->
-                        <Label Text="22010310043"
+                        <Label Text="22010310008"
                                FontSize="22"
                                HorizontalOptions="Center">
                             <Label.TextColor>
@@ -55,7 +55,7 @@
 
                         <!-- İsim -->
                         <Label x:Name="lblUserName"
-                               Text="Süleyman Karaman"
+                               Text="Şeyma Nur Akpınar"
                                FontSize="28"
                                FontAttributes="Bold"
                                HorizontalOptions="Center">

@@ -1,133 +1,144 @@
-using GorselProgramlamaOdev3.Models;
-
-namespace GorselProgramlamaOdev3;
+Ôªønamespace GorselProgramlamaOdev3;
 
 public partial class LoginPage : ContentPage
 {
     public LoginPage()
     {
         InitializeComponent();
+        AuthenticationService.Initialize();
     }
-    protected override async void OnAppearing()
-    {
-        base.OnAppearing();
 
-        // giri˛ yapan var m˝ diye kontrol ediyor
-        if (await FireBaseServices.IsUserLoggedIn())
+    // XAML: Clicked="LoginClicked"
+    private async void LoginClicked(object sender, EventArgs e)
+    {
+        try
         {
-            await Shell.Current.GoToAsync("//AnaSayfa");
+            if (string.IsNullOrWhiteSpace(txtEmail.Text))
+            {
+                await DisplayAlert("Hata", "E-posta adresi bo≈ü olamaz!", "Tamam");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(txtPassword.Text))
+            {
+                await DisplayAlert("Hata", "≈ûifre bo≈ü olamaz!", "Tamam");
+                return;
+            }
+
+            btnLogin.IsEnabled = false;
+            btnRegister.IsEnabled = false;
+            btnLogin.Text = "Giri≈ü yapƒ±lƒ±yor...";
+
+            var (success, userId, error) = await AuthenticationService.LoginAsync(
+                txtEmail.Text.Trim(),
+                txtPassword.Text
+            );
+
+            if (success)
+            {
+                Preferences.Set("UserId", userId);
+                Preferences.Set("UserEmail", txtEmail.Text.Trim());
+                FireBaseServices.Initialize(userId);
+
+                await DisplayAlert("Ba≈üarƒ±lƒ±", "Giri≈ü ba≈üarƒ±lƒ±!", "Tamam");
+
+                // ‚úÖ AppShell i√ßinde ana sayfaya ge√ß
+                await Shell.Current.GoToAsync("//AnaSayfa");
+            }
+            else
+            {
+                await DisplayAlert("Hata", error ?? "Giri≈ü yapƒ±lamadƒ±!", "Tamam");
+                btnLogin.IsEnabled = true;
+                btnRegister.IsEnabled = true;
+                btnLogin.Text = "Giri≈ü Yap";
+            }
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Hata", $"Beklenmeyen hata: {ex.Message}", "Tamam");
+            btnLogin.IsEnabled = true;
+            btnRegister.IsEnabled = true;
+            btnLogin.Text = "Giri≈ü Yap";
         }
     }
 
+    // XAML: Clicked="RegisterClicked"
+    private async void RegisterClicked(object sender, EventArgs e)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(txtName.Text))
+            {
+                await DisplayAlert("Hata", "Ad Soyad bo≈ü olamaz!", "Tamam");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(txtRegisterEmail.Text))
+            {
+                await DisplayAlert("Hata", "E-posta adresi bo≈ü olamaz!", "Tamam");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(txtRegisterPassword.Text))
+            {
+                await DisplayAlert("Hata", "≈ûifre bo≈ü olamaz!", "Tamam");
+                return;
+            }
+
+            if (txtRegisterPassword.Text.Length < 6)
+            {
+                await DisplayAlert("Hata", "≈ûifre en az 6 karakter olmalƒ±dƒ±r!", "Tamam");
+                return;
+            }
+
+            btnLogin.IsEnabled = false;
+            btnRegister.IsEnabled = false;
+            btnRegister.Text = "Kayƒ±t yapƒ±lƒ±yor...";
+
+            var (success, userId, error) = await AuthenticationService.RegisterAsync(
+                txtRegisterEmail.Text.Trim(),
+                txtRegisterPassword.Text
+            );
+
+            if (success)
+            {
+                Preferences.Set("UserId", userId);
+                Preferences.Set("UserEmail", txtRegisterEmail.Text.Trim());
+                FireBaseServices.Initialize(userId);
+
+                await DisplayAlert("Ba≈üarƒ±lƒ±", "Kayƒ±t ba≈üarƒ±lƒ±!", "Tamam");
+
+                // ‚úÖ AppShell i√ßinde ana sayfaya ge√ß
+                await Shell.Current.GoToAsync("//AnaSayfa");
+            }
+            else
+            {
+                await DisplayAlert("Hata", error ?? "Kayƒ±t olu≈üturulamadƒ±!", "Tamam");
+                btnLogin.IsEnabled = true;
+                btnRegister.IsEnabled = true;
+                btnRegister.Text = "Kayƒ±t Ol";
+            }
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Hata", $"Beklenmeyen hata: {ex.Message}", "Tamam");
+            btnLogin.IsEnabled = true;
+            btnRegister.IsEnabled = true;
+            btnRegister.Text = "Kayƒ±t Ol";
+        }
+    }
+
+    // XAML: Clicked="ShowRegisterForm"
     private void ShowRegisterForm(object sender, EventArgs e)
     {
         loginStack.IsVisible = false;
         registerStack.IsVisible = true;
     }
 
+    // XAML: Clicked="ShowLoginForm"
     private void ShowLoginForm(object sender, EventArgs e)
     {
         registerStack.IsVisible = false;
         loginStack.IsVisible = true;
-    }
-
-    private async void LoginClicked(object sender, EventArgs e)
-    {
-        if (string.IsNullOrEmpty(txtEmail.Text) || string.IsNullOrEmpty(txtPassword.Text))
-        {
-            await DisplayAlert("Hata", "L¸tfen t¸m alanlar˝ doldurun", "Tamam");
-            return;
-        }
-
-        ShowLoading(true);
-
-        try
-        {
-            var user = await FireBaseServices.Login(txtEmail.Text.Trim(), txtPassword.Text);
-
-            if (user != null)
-            {
-                Preferences.Set("user_name", user.Info.DisplayName ?? "Kullan˝c˝");
-                Preferences.Set("user_email", user.Info.Email);
-                Preferences.Set("is_logged_in", true);
-
-                await DisplayAlert("Ba˛ar˝l˝!", $"Ho˛geldin {user.Info.DisplayName ?? "Kullan˝c˝"}!", "Tamam");
-
-                // ana sayfaya at˝yor
-                await Shell.Current.GoToAsync("//AnaSayfa");
-            }
-            else
-            {
-                await DisplayAlert("Hata", "E-posta veya ˛ifre hatal˝", "Tamam");
-            }
-        }
-        catch (Exception ex)
-        {
-            await DisplayAlert("Hata", "Bir hata olu˛tu. L¸tfen tekrar deneyin.", "Tamam");
-        }
-        finally
-        {
-            ShowLoading(false);
-        }
-    }
-
-    private async void RegisterClicked(object sender, EventArgs e)
-    {
-        if (string.IsNullOrEmpty(txtName.Text) ||
-            string.IsNullOrEmpty(txtRegisterEmail.Text) ||
-            string.IsNullOrEmpty(txtRegisterPassword.Text))
-        {
-            await DisplayAlert("Hata", "L¸tfen t¸m alanlar˝ doldurun", "Tamam");
-            return;
-        }
-
-        if (txtRegisterPassword.Text.Length < 6)
-        {
-            await DisplayAlert("Hata", "ﬁifre en az 6 karakter olmal˝d˝r", "Tamam");
-            return;
-        }
-
-        ShowLoading(true);
-
-        try
-        {
-            var user = await FireBaseServices.Register(
-                txtName.Text.Trim(),
-                txtRegisterEmail.Text.Trim(),
-                txtRegisterPassword.Text);
-
-            if (user != null)
-            {
-                // Kay˝t ba˛ar˝l˝ mesaj˝ gˆster
-                await DisplayAlert("Ba˛ar˝l˝!", "Kay˝t ba˛ar˝yla tamamland˝! ﬁimdi giri˛ yapabilirsiniz.", "Tamam");
-
-                // Kay˝t formundaki alanlar˝ temizle
-                txtName.Text = string.Empty;
-                txtRegisterEmail.Text = string.Empty;
-                txtRegisterPassword.Text = string.Empty;
-
-                // Giri˛ formuna geÁ
-                ShowLoginForm(null, null);
-            }
-            else
-            {
-                await DisplayAlert("Hata", "Kay˝t s˝ras˝nda bir hata olu˛tu. Bu e-posta zaten kullan˝mda olabilir.", "Tamam");
-            }
-        }
-        catch (Exception ex)
-        {
-            await DisplayAlert("Hata", "Bir hata olu˛tu. L¸tfen tekrar deneyin.", "Tamam");
-        }
-        finally
-        {
-            ShowLoading(false);
-        }
-    }
-
-    private void ShowLoading(bool show)
-    {
-        loadingOverlay.IsVisible = show;
-        btnLogin.IsEnabled = !show;
-        btnRegister.IsEnabled = !show;
     }
 }

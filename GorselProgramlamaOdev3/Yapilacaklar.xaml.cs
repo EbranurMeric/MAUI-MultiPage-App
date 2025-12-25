@@ -1,7 +1,8 @@
-using GorselProgramlamaOdev3.Models;
+﻿using GorselProgramlamaOdev3.Models;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Text.Json;
+using Microsoft.Maui.Storage;
 
 namespace GorselProgramlamaOdev3;
 
@@ -16,13 +17,21 @@ public partial class Yapilacaklar : ContentPage, INotifyPropertyChanged
     public Yapilacaklar()
     {
         InitializeComponent();
+
         _themeFilePath = Path.Combine(FileSystem.Current.AppDataDirectory, THEME_FILE);
         Gorevler = new ObservableCollection<Gorev>();
+
+        // Tema yükle
         LoadThemeSettings();
         BindingContext = this;
-        LoadGorevler();
 
-        // Tema de�i�ikli�i mesaj�n� dinle
+        // Firebase init (giriş yaptıysan Preferences'tan çeker)
+        EnsureFirebaseInitialized();
+
+        // Görevleri yükle
+        _ = LoadGorevlerAsync();
+
+        // Tema değişikliği mesajını dinle
         MessagingCenter.Subscribe<Ayarlar, bool>(this, "ThemeChanged", OnThemeChanged);
     }
 
@@ -43,6 +52,16 @@ public partial class Yapilacaklar : ContentPage, INotifyPropertyChanged
     public Color PageBackgroundColor => IsDarkTheme ? Colors.Black : Color.FromArgb("#F5F5F5");
     public Color CardBackgroundColor => IsDarkTheme ? Color.FromArgb("#222222") : Colors.White;
     public Color CardBorderColor => IsDarkTheme ? Color.FromArgb("#444444") : Colors.LightGray;
+
+    private void EnsureFirebaseInitialized()
+    {
+        // Login/Register sonrası kaydedilen UserId varsa Firebase'i başlat
+        var userId = Preferences.Get("UserId", "");
+        if (!string.IsNullOrWhiteSpace(userId))
+        {
+            FireBaseServices.Initialize(userId);
+        }
+    }
 
     private void LoadThemeSettings()
     {
@@ -79,11 +98,25 @@ public partial class Yapilacaklar : ContentPage, INotifyPropertyChanged
         OnPropertyChanged(nameof(CardBorderColor));
     }
 
-    private async void LoadGorevler()
+    // ✅ DÜZELTİLEN KISIM: FireBaseServices.GetAllGorevlerAsync() kullanılıyor
+    private async Task LoadGorevlerAsync()
     {
         try
         {
-            var gorevler = await FireBaseServices.GetGorevlerAsync();
+            // UserId boşsa kullanıcı henüz giriş yapmamış olabilir
+            var userId = Preferences.Get("UserId", "");
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                Gorevler.Clear();
+                emptyStateLayout.IsVisible = true;
+                return;
+            }
+
+            // Firebase init garantile
+            FireBaseServices.Initialize(userId);
+
+            var gorevler = await FireBaseServices.GetAllGorevlerAsync();
+
             Gorevler.Clear();
             foreach (var gorev in gorevler)
             {
@@ -94,7 +127,7 @@ public partial class Yapilacaklar : ContentPage, INotifyPropertyChanged
         }
         catch (Exception ex)
         {
-            await DisplayAlert("Hata", $"G�revler y�klenirken hata: {ex.Message}", "Tamam");
+            await DisplayAlert("Hata", $"Görevler yüklenirken hata: {ex.Message}", "Tamam");
         }
     }
 
@@ -115,17 +148,20 @@ public partial class Yapilacaklar : ContentPage, INotifyPropertyChanged
     {
         if (sender is Button button && button.CommandParameter is Gorev gorev)
         {
-            bool result = await DisplayAlert("Silinsin mi?",
-                $"'{gorev.Baslik}' g�revini silmek istedi�inizden emin misiniz?",
-                "Evet", "Hay�r");
+            bool result = await DisplayAlert(
+                "Silinsin mi?",
+                $"'{gorev.Baslik}' görevini silmek istediğinizden emin misiniz?",
+                "Evet",
+                "Hayır"
+            );
 
             if (result)
             {
                 bool success = await FireBaseServices.DeleteGorevAsync(gorev.Id);
                 if (success)
                 {
-                    LoadGorevler();
-                    await DisplayAlert("Ba�ar�l�", "G�rev silindi", "Tamam");
+                    await LoadGorevlerAsync();
+                    await DisplayAlert("Başarılı", "Görev silindi", "Tamam");
                 }
             }
         }
@@ -136,6 +172,8 @@ public partial class Yapilacaklar : ContentPage, INotifyPropertyChanged
         if (sender is CheckBox checkBox && checkBox.BindingContext is Gorev gorev)
         {
             gorev.Yapildi = e.Value;
+
+            // Model güncelle
             await FireBaseServices.UpdateGorevAsync(gorev.Id, gorev);
         }
     }
@@ -143,17 +181,21 @@ public partial class Yapilacaklar : ContentPage, INotifyPropertyChanged
     protected override void OnAppearing()
     {
         base.OnAppearing();
-        LoadGorevler();
-        LoadThemeSettings(); // Tema ayarlar�n� yeniden y�kle
+
+        LoadThemeSettings(); // Tema ayarlarını yeniden yükle
+        EnsureFirebaseInitialized();
+
+        _ = LoadGorevlerAsync();
     }
 
     public event PropertyChangedEventHandler PropertyChanged;
+
     protected virtual void OnPropertyChanged([System.Runtime.CompilerServices.CallerMemberName] string propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
-    // tema ayarlar�
+    // Tema ayarları modeli
     public class ThemeSettings
     {
         public bool IsDarkTheme { get; set; }
