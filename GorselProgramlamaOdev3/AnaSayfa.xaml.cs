@@ -197,6 +197,7 @@ public partial class AnaSayfa : ContentPage, INotifyPropertyChanged
         // giriþ yaptýktan sonra pencereyi etkinleþtir
         Shell.Current.FlyoutBehavior = FlyoutBehavior.Flyout;
 
+
         // Sayfa görünür olduðunda tema ayarlarýný yeniden yükle
         LoadThemeSettings();
 

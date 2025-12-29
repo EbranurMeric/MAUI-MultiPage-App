@@ -109,7 +109,8 @@ public partial class LoginPage : ContentPage
                 await DisplayAlert("Başarılı", "Kayıt başarılı!", "Tamam");
 
                 // ✅ AppShell içinde ana sayfaya geç
-                await Shell.Current.GoToAsync("//AnaSayfa");
+                Application.Current.MainPage = new NavigationPage(new AnaSayfa());
+
             }
             else
             {

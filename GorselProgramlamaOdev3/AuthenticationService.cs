@@ -6,7 +6,7 @@ namespace GorselProgramlamaOdev3
     public class AuthenticationService
     {
         // ⚠️ BU SATIRI KENDİ WEB API KEY'İNİZLE DEĞİŞTİRİN
-        private const string FIREBASE_API_KEY = "AIzaSyAF1U6yZ3-QqaDVcCuzhO4JfvLO2lnEPUc";
+        private const string FIREBASE_API_KEY = "AIzaSyAUVyb7Vtix0s8uQQIxS4SP0InN0lqgg4I";
 
         private static FirebaseAuthClient authClient;
 
@@ -16,7 +16,7 @@ namespace GorselProgramlamaOdev3
             var config = new FirebaseAuthConfig
             {
                 ApiKey = FIREBASE_API_KEY,
-                AuthDomain = $"gorselprogramlamaodev3-d852c.firebaseapp.com",
+                AuthDomain = $"gorselprogramlamaodev3-ec899.firebaseapp.com",
                 Providers = new FirebaseAuthProvider[]
                 {
                     new EmailProvider()

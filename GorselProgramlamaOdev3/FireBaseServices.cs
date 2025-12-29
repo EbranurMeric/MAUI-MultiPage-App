@@ -11,7 +11,7 @@ namespace GorselProgramlamaOdev3
         private static string currentUserId;
 
         // ⚠️ BU SATIRI KENDİ DATABASE URL'İNİZLE DEĞİŞTİRİN
-        private const string FIREBASE_DATABASE_URL = "https://gorselprogramlamaodev3-d852c-default-rtdb.europe-west1.firebasedatabase.app";
+        private const string FIREBASE_DATABASE_URL = "https://gorselprogramlamaodev3-ec899-default-rtdb.firebaseio.com";
 
         // Firebase bağlantısını başlat
         public static void Initialize(string userId)

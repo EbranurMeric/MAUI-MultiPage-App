@@ -8,8 +8,8 @@
     <Grid BackgroundColor="#F0F2F5">
         <Grid.Background>
             <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#667eea" Offset="0.0" />
-                <GradientStop Color="#764ba2" Offset="1.0" />
+                <GradientStop Color="Silver" Offset="0.0" />
+                <GradientStop Color="DarkSalmon" Offset="1.0" />
             </LinearGradientBrush>
         </Grid.Background>
 
